@@ -30,6 +30,7 @@
 <header>
   <h1>Orders, from intake to the shop floor</h1>
   <div class="sub">Read-only copy of the ERP. Last sync: <span id="sync">-</span> <span id="age"></span></div>
+  <div id="summary" class="sub" aria-live="polite">- blocked · - ready · - overdue · ERP -</div>
 </header>
 <div id="late" role="alert"></div>
 <div class="cols">
@@ -56,8 +57,10 @@
       <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${o.overdue ? '<span class="chip">Overdue</span>' : ''}${chips}</div>${history(o)}</div>`;
   }
   async function load() {
-    const { lastSync, intervalMinutes, now, orders } = await fetch('/api/orders').then((r) => r.json());
+    const { lastSync, intervalMinutes, now, orders, summary, erp } = await fetch('/api/orders').then((r) => r.json());
     document.getElementById('sync').textContent = lastSync ? new Date(lastSync).toLocaleTimeString() : '-';
+    document.getElementById('summary').textContent =
+      `${summary.blocked} blocked · ${summary.ready} ready · ${summary.overdue} overdue · ERP ${erp}`;
     const age = lastSync ? Date.parse(now) - Date.parse(lastSync) : Infinity;
     document.getElementById('age').textContent = lastSync ? `(${ago(age)})` : '';
     const late = age > 2 * intervalMinutes * 60000;
