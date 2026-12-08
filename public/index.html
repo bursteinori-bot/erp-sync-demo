@@ -53,7 +53,7 @@
   function card(o) {
     const chips = GATE.map((g) => `<span class="chip ${o.missing.includes(g) ? '' : 'ok'}">${g}</span>`).join('');
     return `<div class="card ${o.ready ? '' : 'blocked'}"><div class="top"><span>#${o.docNum} · ${esc(o.part)} · ${o.done}/${o.total}</span><span>${esc(o.dueDate)}</span></div>
-      <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${chips}</div>${history(o)}</div>`;
+      <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${o.overdue ? '<span class="chip">Overdue</span>' : ''}${chips}</div>${history(o)}</div>`;
   }
   async function load() {
     const { lastSync, intervalMinutes, now, orders } = await fetch('/api/orders').then((r) => r.json());
