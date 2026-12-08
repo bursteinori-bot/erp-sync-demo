@@ -25,6 +25,7 @@ export function createErp({ seed = 7, orders = 12, now = () => Date.now() } = {}
       fixturesReady: rand() > 0.4,
       measuringToolsReady: rand() > 0.2,
       programReady: rand() > 0.5,
+      drawingApproved: rand() > 0.25,
       updatedAt: new Date(now()).toISOString(),
     });
   }
@@ -39,7 +40,7 @@ export function createErp({ seed = 7, orders = 12, now = () => Date.now() } = {}
     /** Simulate one change in the ERP: a readiness flag flips on a random order. */
     tick() {
       const row = pick(rows);
-      const flag = pick(['materialAllocated', 'fixturesReady', 'measuringToolsReady', 'programReady']);
+      const flag = pick(['materialAllocated', 'fixturesReady', 'measuringToolsReady', 'programReady', 'drawingApproved']);
       row[flag] = true;
       row.updatedAt = new Date(now()).toISOString();
       return row.docNum;

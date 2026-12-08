@@ -6,7 +6,7 @@ All data is made up. Never add real customer names, part numbers or prices.
 ## Layout
 - `src/erp-mock.js`: the fake ERP. It has **read methods only** and returns frozen copies. Never add a write method.
 - `src/sync.js`: one sync pass (`syncOnce`) and the timer (`startSync`). Passes never overlap.
-- `src/readiness.js`: the readiness gate (raw material, fixtures, measuring tools, programming).
+- `src/readiness.js`: the readiness gate (raw material, fixtures, measuring tools, programming, drawing approval).
 - `src/store.js`: the JSON-file store for the synced copy (`data/`, git-ignored).
 - `src/server.js` and `public/index.html`: the one screen.
 

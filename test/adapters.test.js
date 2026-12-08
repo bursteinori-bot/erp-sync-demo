@@ -8,11 +8,11 @@ import { syncOnce } from '../src/sync.js';
 test('fromB maps ERP B fields to the common shape', () => {
   const order = fromB({
     ORDNAME: 'SO260001', CUSTDES: 'Customer E', PARTNAME: 'Pin 6x40', QUANT: 20, DUEDATE: '2026-12-20',
-    MATERIAL_OK: 'Y', FIXTURE_OK: 'N', GAUGES_OK: 'Y', CNC_PROGRAM_OK: 'N', UDATE: '2026-12-08T10:00:00.000Z',
+    MATERIAL_OK: 'Y', FIXTURE_OK: 'N', GAUGES_OK: 'Y', CNC_PROGRAM_OK: 'N', DRAWING_OK: 'Y', UDATE: '2026-12-08T10:00:00.000Z',
   });
   assert.deepEqual(order, {
     docNum: 'SO260001', customer: 'Customer E', part: 'Pin 6x40', quantity: 20, dueDate: '2026-12-20',
-    materialAllocated: true, fixturesReady: false, measuringToolsReady: true, programReady: false,
+    materialAllocated: true, fixturesReady: false, measuringToolsReady: true, programReady: false, drawingApproved: true,
     updatedAt: '2026-12-08T10:00:00.000Z',
   });
 });
@@ -36,4 +36,9 @@ test('the same sync runs unchanged against ERP B', async () => {
 test('ERP B rows come out frozen too', async () => {
   const [row] = await adaptB(createErpB({ orders: 1 })).listOrders();
   assert.throws(() => { 'use strict'; row.programReady = true; });
+});
+
+test('ERP B provides the drawing approval through the adapter', async () => {
+  const rows = await adaptB(createErpB({ orders: 4 })).listOrders();
+  for (const row of rows) assert.equal(typeof row.drawingApproved, 'boolean');
 });

@@ -22,6 +22,7 @@ export function createErpB({ orders = 8, now = () => Date.now() } = {}) {
       FIXTURE_OK: yn(0.4),
       GAUGES_OK: yn(0.2),
       CNC_PROGRAM_OK: yn(0.5),
+      DRAWING_OK: yn(0.25),
       UDATE: new Date(now()).toISOString(),
     });
   }
@@ -34,7 +35,7 @@ export function createErpB({ orders = 8, now = () => Date.now() } = {}) {
     /** Simulate one change in this ERP. */
     tick() {
       const row = pick(rows);
-      row[pick(['MATERIAL_OK', 'FIXTURE_OK', 'GAUGES_OK', 'CNC_PROGRAM_OK'])] = 'Y';
+      row[pick(['MATERIAL_OK', 'FIXTURE_OK', 'GAUGES_OK', 'CNC_PROGRAM_OK', 'DRAWING_OK'])] = 'Y';
       row.UDATE = new Date(now()).toISOString();
       return row.ORDNAME;
     },
