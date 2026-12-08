@@ -90,6 +90,25 @@ async function smokeErp(erp, dataDir) {
     }
     if (ordersBody.erp !== erp) throw new Error(`ERP ${erp}: response identified ERP ${ordersBody.erp}`);
 
+    const customer = ordersBody.orders[0].customer;
+    const filteredUrl = new URL('/api/orders', url);
+    filteredUrl.searchParams.set('customer', customer);
+    const filteredResponse = await fetch(filteredUrl);
+    const filteredBody = await filteredResponse.json();
+    if (filteredResponse.status !== 200 || filteredBody.orders.length === 0
+      || filteredBody.orders.some((order) => order.customer !== customer)) {
+      throw new Error(`ERP ${erp}: customer filter returned unexpected orders`);
+    }
+    const expectedSummary = filteredBody.orders.reduce((summary, order) => {
+      if (order.ready) summary.ready += 1;
+      else summary.blocked += 1;
+      if (order.overdue) summary.overdue += 1;
+      return summary;
+    }, { blocked: 0, ready: 0, overdue: 0 });
+    if (JSON.stringify(filteredBody.summary) !== JSON.stringify(expectedSummary)) {
+      throw new Error(`ERP ${erp}: customer filter returned an incorrect summary`);
+    }
+
     const health = await fetch(`${url}/api/health`);
     if (health.status !== 200) throw new Error(`ERP ${erp}: health endpoint returned ${health.status}`);
 

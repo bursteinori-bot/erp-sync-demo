@@ -89,6 +89,39 @@ test('orders API includes the health result used by the screen', async () => {
   }
 });
 
+test('orders API filters by customer and summarizes only matching orders', async () => {
+  const server = createServer(createRequestHandler({
+    root: '',
+    store: {
+      state: {
+        lastSync: '2026-12-08T12:00:00Z',
+        orders: {
+          1: { docNum: 1, customer: 'Customer A', dueDate: '2026-12-10', ready: true },
+          2: { docNum: 2, customer: 'Customer B', dueDate: '2026-12-10', ready: false },
+          3: { docNum: 3, customer: 'Customer A', dueDate: '2026-12-07', ready: false },
+        },
+      },
+    },
+    minutes: 5,
+    erpName: 'a',
+    now: () => new Date('2026-12-08T12:00:00Z'),
+  }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/orders?customer=Customer%20A`);
+    const body = await response.json();
+
+    assert.deepEqual(body.orders.map(({ customer }) => customer), ['Customer A', 'Customer A']);
+    assert.deepEqual(body.summary, { blocked: 1, ready: 1, overdue: 1 });
+    assert.deepEqual(body.customers, ['Customer A', 'Customer B']);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+});
+
 test('CSV endpoint returns the prepared orders as a downloadable CSV', async () => {
   const store = {
     state: {

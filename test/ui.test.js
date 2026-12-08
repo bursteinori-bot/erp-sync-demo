@@ -9,6 +9,16 @@ test('the screen links to the CSV export', async () => {
   assert.match(html, /<a href="\/api\/orders\.csv"[^>]*>Download CSV<\/a>/);
 });
 
+test('the customer filter is populated from the API and persisted in the URL', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+  assert.match(html, /<select id="customer-filter"/);
+  assert.match(html, /<option value="">All customers<\/option>/);
+  assert.match(html, /\/api\/orders\$\{location\.search\}/);
+  assert.match(html, /history\.pushState/);
+  assert.match(html, /customer-filter/);
+});
+
 test('the sync warning uses the shared health result', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 
@@ -21,7 +31,7 @@ test('order document numbers are escaped in rendered cards', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(script, 'expected the page script');
-  const pageScript = script.replace('  load(); setInterval(load, 15000);', '');
+  const pageScript = script.replace(/\n  document\.getElementById\('customer-filter'\)\.addEventListener[\s\S]*?\n  load\(\); setInterval\(load, 15000\);/, '');
   const order = {
     docNum: '<img src=x onerror=alert(1)>',
     part: 'Part A',

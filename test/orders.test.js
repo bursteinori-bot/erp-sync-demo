@@ -1,7 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareOrders, summarize } from '../src/orders.js';
+import { filterOrders, prepareOrders, summarize } from '../src/orders.js';
 import { toCsv } from '../src/csv.js';
+
+test('filterOrders selects exact customer names without mutating input', () => {
+  const orders = [
+    { docNum: 1, customer: 'Customer A' },
+    { docNum: 2, customer: 'Customer B' },
+    { docNum: 3, customer: 'Customer A' },
+  ];
+  const original = structuredClone(orders);
+
+  assert.deepEqual(filterOrders(orders, 'Customer A'), [orders[0], orders[2]]);
+  assert.deepEqual(filterOrders(orders), orders);
+  assert.deepEqual(orders, original);
+});
+
+test('filterOrders returns no orders for an unknown customer', () => {
+  assert.deepEqual(filterOrders([{ customer: 'Customer A' }], 'Unknown'), []);
+});
 
 test('CSV export includes a UTF-8 BOM and escapes commas and quotes', () => {
   const orders = [{
