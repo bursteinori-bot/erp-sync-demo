@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { createErp } from './erp-mock.js';
 import { createErpB } from './erp-mock-b.js';
 import { createErpC } from './erp-mock-c.js';
@@ -12,13 +13,14 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
 const MINUTES = Number(process.env.SYNC_MINUTES || 5);
 const DEMO_TICK_SECONDS = Number(process.env.DEMO_TICK_SECONDS || 20);
+const DATA_DIR = process.env.DATA_DIR || path.join(root, 'data');
 
 // ERP=b or ERP=c runs the same sync against another fake ERP, through its adapter.
 const erpName = process.env.ERP === 'b' ? 'b' : process.env.ERP === 'c' ? 'c' : 'a';
 const erp = erpName === 'b'
   ? adaptB(createErpB())
   : erpName === 'c' ? adaptC(createErpC()) : createErp();
-const store = createStore(`${root}data/store-${erpName}.json`);
+const store = createStore(path.join(DATA_DIR, `store-${erpName}.json`));
 await store.load();
 
 startSync(erp, store, {

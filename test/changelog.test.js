@@ -13,8 +13,8 @@ test('top changelog version matches package.json', async () => {
   assert.equal(topVersion, version);
 });
 
-test('unreleased changelog notes the health endpoint', async () => {
+test('unreleased changelog notes the health endpoint and real-server smoke test', async () => {
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
 
-  assert.match(changelog, /^## Unreleased\n\n- Add a health endpoint for sync monitoring \(#27\)$/m);
+  assert.match(changelog, /^## Unreleased\n\n- Add a health endpoint for sync monitoring \(#27\)\n- Add a real-server smoke test for all ERP adapters \(#29\)$/m);
 });

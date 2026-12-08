@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add a health endpoint for sync monitoring (#27)
+- Add a real-server smoke test for all ERP adapters (#29)
 
 ## 0.2.0 - 2026-12-08
 
