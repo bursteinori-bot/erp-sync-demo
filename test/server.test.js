@@ -3,6 +3,92 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequestHandler } from '../src/http.js';
 
+/** Request the health endpoint through the real HTTP handler. */
+async function requestHealth(lastSync, currentTime) {
+  const server = createServer(createRequestHandler({
+    root: '',
+    store: { state: { lastSync, orders: {} } },
+    minutes: 5,
+    erpName: 'a',
+    now: () => new Date(currentTime),
+  }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+}
+
+test('health endpoint reports healthy syncs within two intervals', async () => {
+  const result = await requestHealth(
+    '2026-12-08T12:00:00Z',
+    '2026-12-08T12:10:00Z',
+  );
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, {
+    ok: true,
+    lastSync: '2026-12-08T12:00:00Z',
+    lateBy: 0,
+  });
+});
+
+test('health endpoint reports minutes late after two intervals', async () => {
+  const result = await requestHealth(
+    '2026-12-08T12:00:00Z',
+    '2026-12-08T12:11:30Z',
+  );
+
+  assert.equal(result.status, 503);
+  assert.deepEqual(result.body, {
+    ok: false,
+    lastSync: '2026-12-08T12:00:00Z',
+    lateBy: 1.5,
+  });
+});
+
+test('health endpoint reports a missing first sync as unhealthy', async () => {
+  const result = await requestHealth(null, '2026-12-08T12:00:00Z');
+
+  assert.equal(result.status, 503);
+  assert.deepEqual(result.body, {
+    ok: false,
+    lastSync: null,
+    lateBy: null,
+  });
+});
+
+test('orders API includes the health result used by the screen', async () => {
+  const server = createServer(createRequestHandler({
+    root: '',
+    store: { state: { lastSync: '2026-12-08T12:00:00Z', orders: {} } },
+    minutes: 5,
+    erpName: 'a',
+    now: () => new Date('2026-12-08T12:11:30Z'),
+  }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/orders`);
+    const body = await response.json();
+
+    assert.deepEqual(body.health, {
+      ok: false,
+      lastSync: '2026-12-08T12:00:00Z',
+      lateBy: 1.5,
+    });
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+});
+
 test('CSV endpoint returns the prepared orders as a downloadable CSV', async () => {
   const store = {
     state: {

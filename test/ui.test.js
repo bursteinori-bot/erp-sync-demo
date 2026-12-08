@@ -9,6 +9,14 @@ test('the screen links to the CSV export', async () => {
   assert.match(html, /<a href="\/api\/orders\.csv"[^>]*>Download CSV<\/a>/);
 });
 
+test('the sync warning uses the shared health result', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+  assert.match(html, /health, orders, summary, erp/);
+  assert.match(html, /const late = !health\.ok;/);
+  assert.doesNotMatch(html, /age > 2 \* intervalMinutes/);
+});
+
 test('order document numbers are escaped in rendered cards', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a health endpoint for sync monitoring (#27)
+
 ## 0.2.0 - 2026-12-08
 
 ### Added
