@@ -1,5 +1,4 @@
 import http from 'node:http';
-import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createErp } from './erp-mock.js';
 import { createErpB } from './erp-mock-b.js';
@@ -7,7 +6,7 @@ import { createErpC } from './erp-mock-c.js';
 import { adaptB, adaptC } from './adapters.js';
 import { createStore } from './store.js';
 import { startSync } from './sync.js';
-import { prepareOrders, summarize } from './orders.js';
+import { createRequestHandler } from './http.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -29,25 +28,6 @@ startSync(erp, store, {
 // Demo only: someone "works in the ERP" every few seconds.
 setInterval(() => erp.tick(), DEMO_TICK_SECONDS * 1000);
 
-const server = http.createServer(async (req, res) => {
-  if (req.url === '/api/orders') {
-    const now = new Date();
-    const orders = prepareOrders(Object.values(store.state.orders), now);
-    res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({
-      lastSync: store.state.lastSync,
-      intervalMinutes: MINUTES,
-      now: now.toISOString(),
-      orders,
-      summary: summarize(orders),
-      erp: erpName,
-    }));
-  }
-  if (req.url === '/' || req.url === '/index.html') {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    return res.end(await fs.readFile(`${root}public/index.html`));
-  }
-  res.writeHead(404).end('Not found');
-});
+const server = http.createServer(createRequestHandler({ root, store, minutes: MINUTES, erpName }));
 
 server.listen(PORT, () => console.log(`One screen at http://localhost:${PORT} (sync every ${MINUTES} min)`));

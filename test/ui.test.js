@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
+test('the screen links to the CSV export', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+  assert.match(html, /<a href="\/api\/orders\.csv"[^>]*>Download CSV<\/a>/);
+});
+
 test('order document numbers are escaped in rendered cards', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];

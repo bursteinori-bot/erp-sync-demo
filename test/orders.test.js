@@ -1,6 +1,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareOrders, summarize } from '../src/orders.js';
+import { toCsv } from '../src/csv.js';
+
+test('CSV export includes a UTF-8 BOM and escapes commas and quotes', () => {
+  const orders = [{
+    docNum: 42,
+    customer: 'לקוח, "א"',
+    part: 'Part A',
+    quantity: 3,
+    dueDate: '2026-12-10',
+    ready: false,
+    missing: ['Raw material', 'Fixtures'],
+    overdue: true,
+  }];
+
+  assert.equal(
+    toCsv(orders),
+    '\uFEFForder,customer,part,quantity,due date,ready,missing,overdue\n42,"לקוח, ""א""",Part A,3,2026-12-10,false,"Raw material, Fixtures",true\n',
+  );
+});
+
+test('CSV export quotes fields containing newlines', () => {
+  const orders = [{
+    docNum: 7,
+    customer: 'Customer A\nCustomer B',
+    part: 'Part A',
+    quantity: 1,
+    dueDate: '2026-12-10',
+    ready: true,
+    missing: [],
+    overdue: false,
+  }];
+
+  assert.match(toCsv(orders), /"Customer A\nCustomer B"/);
+});
 
 test('summarize counts blocked, ready, and overdue orders without mutating input', () => {
   const orders = [
