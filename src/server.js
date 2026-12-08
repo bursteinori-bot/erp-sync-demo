@@ -7,7 +7,7 @@ import { createErpC } from './erp-mock-c.js';
 import { adaptB, adaptC } from './adapters.js';
 import { createStore } from './store.js';
 import { startSync } from './sync.js';
-import { prepareOrders } from './orders.js';
+import { prepareOrders, summarize } from './orders.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -34,7 +34,14 @@ const server = http.createServer(async (req, res) => {
     const now = new Date();
     const orders = prepareOrders(Object.values(store.state.orders), now);
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ lastSync: store.state.lastSync, intervalMinutes: MINUTES, now: now.toISOString(), orders }));
+    return res.end(JSON.stringify({
+      lastSync: store.state.lastSync,
+      intervalMinutes: MINUTES,
+      now: now.toISOString(),
+      orders,
+      summary: summarize(orders),
+      erp: erpName,
+    }));
   }
   if (req.url === '/' || req.url === '/index.html') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });

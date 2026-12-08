@@ -1,6 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareOrders } from '../src/orders.js';
+import { prepareOrders, summarize } from '../src/orders.js';
+
+test('summarize counts blocked, ready, and overdue orders without mutating input', () => {
+  const orders = [
+    { ready: false, overdue: true },
+    { ready: true, overdue: true },
+    { ready: false, overdue: false },
+    { ready: true, overdue: false },
+  ];
+  const original = structuredClone(orders);
+
+  assert.deepEqual(summarize(orders), { blocked: 2, ready: 2, overdue: 2 });
+  assert.deepEqual(orders, original);
+});
+
+test('summarize returns zero counts for an empty order list', () => {
+  assert.deepEqual(summarize([]), { blocked: 0, ready: 0, overdue: 0 });
+});
 
 test('orders are sorted by due date and marked overdue relative to the injected date', () => {
   const orders = [

@@ -15,3 +15,13 @@ export function prepareOrders(orders, now) {
     .map((order) => ({ ...order, overdue: order.dueDate < today }))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
+
+/** Count blocked, ready, and overdue orders without mutating the input. */
+export function summarize(orders) {
+  return orders.reduce((summary, order) => {
+    if (order.ready) summary.ready += 1;
+    else summary.blocked += 1;
+    if (order.overdue) summary.overdue += 1;
+    return summary;
+  }, { blocked: 0, ready: 0, overdue: 0 });
+}
