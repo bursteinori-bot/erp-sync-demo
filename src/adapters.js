@@ -28,3 +28,30 @@ export function adaptB(erpB) {
     tick: () => erpB.tick(),
   };
 }
+
+/** Map one row of ERP "C" to the common order shape. */
+export function fromC(row) {
+  return {
+    docNum: row.id,
+    customer: row.client,
+    part: row.item,
+    quantity: row.qty,
+    dueDate: row.due,
+    materialAllocated: row.status.material === 1,
+    fixturesReady: row.status.fixture === 1,
+    measuringToolsReady: row.status.gauge === 1,
+    programReady: row.status.program === 1,
+    drawingApproved: row.status.drawing === 1,
+    updatedAt: new Date(row.modified).toISOString(),
+  };
+}
+
+/** Wrap ERP "C" so it looks like the common read-only interface. */
+export function adaptC(erpC) {
+  return {
+    async listOrders({ since } = {}) {
+      return (await erpC.getOrders(since)).map((row) => Object.freeze(fromC(row)));
+    },
+    tick: () => erpC.tick(),
+  };
+}
