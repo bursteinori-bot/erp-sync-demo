@@ -7,8 +7,14 @@ test('top changelog version matches package.json', async () => {
     readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8'),
     readFile(new URL('../package.json', import.meta.url), 'utf8'),
   ]);
-  const topVersion = changelog.match(/^## (\S+)/m)?.[1];
+  const topVersion = changelog.match(/^## (?!Unreleased)(\S+)/m)?.[1];
   const { version } = JSON.parse(packageJson);
 
   assert.equal(topVersion, version);
+});
+
+test('unreleased changelog notes the health endpoint', async () => {
+  const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+
+  assert.match(changelog, /^## Unreleased\n\n- Add a health endpoint for sync monitoring \(#27\)$/m);
 });

@@ -58,13 +58,13 @@
       <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${o.overdue ? '<span class="chip">Overdue</span>' : ''}${chips}</div>${history(o)}</div>`;
   }
   async function load() {
-    const { lastSync, intervalMinutes, now, orders, summary, erp } = await fetch('/api/orders').then((r) => r.json());
+    const { lastSync, intervalMinutes, now, health, orders, summary, erp } = await fetch('/api/orders').then((r) => r.json());
     document.getElementById('sync').textContent = lastSync ? new Date(lastSync).toLocaleTimeString() : '-';
     document.getElementById('summary').textContent =
       `${summary.blocked} blocked · ${summary.ready} ready · ${summary.overdue} overdue · ERP ${erp}`;
     const age = lastSync ? Date.parse(now) - Date.parse(lastSync) : Infinity;
     document.getElementById('age').textContent = lastSync ? `(${ago(age)})` : '';
-    const late = age > 2 * intervalMinutes * 60000;
+    const late = !health.ok;
     const $late = document.getElementById('late');
     $late.classList.toggle('on', late);
     $late.textContent = late ? `The sync is late: the last pass was ${lastSync ? ago(age) : 'never'}, and it should run every ${intervalMinutes} minutes. The numbers below may be out of date.` : '';
