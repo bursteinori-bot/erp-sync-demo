@@ -11,9 +11,20 @@ function clock(start = Date.parse('2026-12-01T08:00:00Z')) {
 }
 
 test('readiness lists what is missing', () => {
-  const r = readiness({ materialAllocated: true, fixturesReady: false, measuringToolsReady: true, programReady: false });
+  const r = readiness({ materialAllocated: true, fixturesReady: false, measuringToolsReady: true, programReady: false, drawingApproved: true });
   assert.equal(r.ready, false);
   assert.deepEqual(r.missing, ['Fixtures', 'Programming']);
+});
+
+test('an order is not ready until its drawing is approved', () => {
+  const r = readiness({ materialAllocated: true, fixturesReady: true, measuringToolsReady: true, programReady: true, drawingApproved: false });
+  assert.equal(r.ready, false);
+  assert.deepEqual(r.missing, ['Drawing approved']);
+});
+
+test('the fake ERP provides drawingApproved on every order', async () => {
+  const rows = await createErp({ orders: 5 }).listOrders();
+  for (const row of rows) assert.equal(typeof row.drawingApproved, 'boolean');
 });
 
 test('first sync copies every order', async () => {

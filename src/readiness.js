@@ -1,9 +1,10 @@
-// The readiness gate: an order goes to the shop floor only when all four checks pass.
+// The readiness gate: an order goes to the shop floor only when all five checks pass.
 export const GATE = [
   ['materialAllocated', 'Raw material'],
   ['fixturesReady', 'Fixtures'],
   ['measuringToolsReady', 'Measuring tools'],
   ['programReady', 'Programming'],
+  ['drawingApproved', 'Drawing approved'],
 ];
 
 export function readiness(order) {

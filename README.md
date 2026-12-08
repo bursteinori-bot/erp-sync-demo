@@ -10,7 +10,7 @@ All data here is made up. The fake ERP has no write methods, and it hands out fr
 ## What it shows
 
 - **Read-only sync** (`src/sync.js`): reads only the orders changed since the last pass, never overlaps two passes.
-- **A readiness gate** (`src/readiness.js`): an order goes to the floor only when raw material, fixtures, measuring tools and programming are all ready.
+- **A readiness gate** (`src/readiness.js`): an order goes to the floor only when raw material, fixtures, measuring tools and programming are ready and the drawing is approved.
 - **One screen** (`public/index.html`): blocked orders and ready orders, with what is missing on each card,
   the last changes at the gate, and a red warning when the sync is more than two intervals late.
 - **Adapters** (`src/adapters.js`): a second fake ERP with its own field names (`src/erp-mock-b.js`) runs through

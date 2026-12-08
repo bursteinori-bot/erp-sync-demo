@@ -37,7 +37,7 @@
   <section><h2>Ready for production</h2><div id="ready"></div></section>
 </div>
 <script>
-  const GATE = ['Raw material', 'Fixtures', 'Measuring tools', 'Programming'];
+  const GATE = ['Raw material', 'Fixtures', 'Measuring tools', 'Programming', 'Drawing approved'];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   function history(o) {
