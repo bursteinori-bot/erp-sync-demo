@@ -1,0 +1,35 @@
+# erp-sync-demo
+
+**Read from the ERP. Never write to it.**
+
+A small, working demo of a pattern I use with manufacturing clients: the ERP stays the source of truth,
+a sync job copies what changed every few minutes, and the team gets **one screen** instead of paper routing cards and Excel.
+
+All data here is made up. The fake ERP has no write methods, and it hands out frozen copies, so the sync cannot change it even by mistake.
+
+## What it shows
+
+- **Read-only sync** (`src/sync.js`): reads only the orders changed since the last pass, never overlaps two passes.
+- **A readiness gate** (`src/readiness.js`): an order goes to the floor only when raw material, fixtures, measuring tools and programming are all ready.
+- **One screen** (`public/index.html`): blocked orders and ready orders, with what is missing on each card.
+
+## Run it
+
+```bash
+npm start            # http://localhost:8080
+SYNC_MINUTES=1 npm start
+```
+
+`DEMO_TICK_SECONDS` controls how often the fake ERP "changes" (default 20 seconds).
+
+## Test
+
+```bash
+npm test
+```
+
+No dependencies. Node 20 or later.
+
+## License
+
+MIT

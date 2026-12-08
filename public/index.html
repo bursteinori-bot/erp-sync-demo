@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders - One Screen</title>
+<style>
+  :root { --paper:#F4F0E6; --ink:#141414; --muted:#6B665C; --red:#D2402A; --ok:#2E7D4F; --card:#FBF8F1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.45 system-ui, sans-serif; }
+  header { padding:24px 16px 8px; max-width:1100px; margin:0 auto; }
+  h1 { margin:0; font-size:28px; }
+  .sub { color:var(--muted); }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; padding:16px; max-width:1100px; margin:0 auto; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .card { background:var(--card); border:2px solid var(--ink); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .card.blocked { border-color:var(--red); }
+  .top { display:flex; justify-content:space-between; font-weight:700; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .chip { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--red); color:var(--red); }
+  .chip.ok { border-color:var(--ok); color:var(--ok); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Orders, from intake to the shop floor</h1>
+  <div class="sub">Read-only copy of the ERP. Last sync: <span id="sync">-</span></div>
+</header>
+<div class="cols">
+  <section><h2>Blocked at the gate</h2><div id="blocked"></div></section>
+  <section><h2>Ready for production</h2><div id="ready"></div></section>
+</div>
+<script>
+  const GATE = ['Raw material', 'Fixtures', 'Measuring tools', 'Programming'];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  function card(o) {
+    const chips = GATE.map((g) => `<span class="chip ${o.missing.includes(g) ? '' : 'ok'}">${g}</span>`).join('');
+    return `<div class="card ${o.ready ? '' : 'blocked'}"><div class="top"><span>#${o.docNum} · ${esc(o.part)}</span><span>${esc(o.dueDate)}</span></div>
+      <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${chips}</div></div>`;
+  }
+  async function load() {
+    const { lastSync, orders } = await fetch('/api/orders').then((r) => r.json());
+    document.getElementById('sync').textContent = lastSync ? new Date(lastSync).toLocaleTimeString() : '-';
+    document.getElementById('blocked').innerHTML = orders.filter((o) => !o.ready).map(card).join('') || '<p class="sub">Nothing blocked.</p>';
+    document.getElementById('ready').innerHTML = orders.filter((o) => o.ready).map(card).join('') || '<p class="sub">Nothing ready yet.</p>';
+  }
+  load(); setInterval(load, 15000);
+</script>
+</body>
+</html>

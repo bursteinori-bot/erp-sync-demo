@@ -1,0 +1,14 @@
+{
+  "name": "erp-sync-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read from the ERP, never write to it: a small demo of syncing ERP orders into one screen",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "author": "Ori Burstein",
+  "license": "MIT"
+}
