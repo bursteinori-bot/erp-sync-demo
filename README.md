@@ -13,8 +13,9 @@ All data here is made up. The fake ERP has no write methods, and it hands out fr
 - **A readiness gate** (`src/readiness.js`): an order goes to the floor only when raw material, fixtures, measuring tools and programming are ready and the drawing is approved.
 - **One screen** (`public/index.html`): blocked orders and ready orders, with what is missing on each card,
   the last changes at the gate, and a red warning when the sync is more than two intervals late.
-- **Adapters** (`src/adapters.js`): a second fake ERP with its own field names (`src/erp-mock-b.js`) runs through
-  the same sync, unchanged. Adding an ERP means adding an adapter, not touching the sync.
+- **Adapters** (`src/adapters.js`): two additional fake ERPs with different field names (`src/erp-mock-b.js`
+  and `src/erp-mock-c.js`) run through the same sync, unchanged. Adding an ERP means adding an adapter, not
+  touching the sync.
 
 ## Run it
 
@@ -22,6 +23,7 @@ All data here is made up. The fake ERP has no write methods, and it hands out fr
 npm start            # http://localhost:8080
 SYNC_MINUTES=1 npm start
 ERP=b npm start      # the same screen, fed by the second fake ERP
+ERP=c npm start      # the same screen, fed by the third fake ERP
 ```
 
 `DEMO_TICK_SECONDS` controls how often the fake ERP "changes" (default 20 seconds).

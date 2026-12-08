@@ -9,6 +9,7 @@ All data is made up. Never add real customer names, part numbers or prices.
 - `src/readiness.js`: the readiness gate (raw material, fixtures, measuring tools, programming, drawing approval).
 - `src/store.js`: the JSON-file store for the synced copy (`data/`, git-ignored).
 - `src/server.js` and `public/index.html`: the one screen.
+- When changing `public/index.html`, use the Playwright MCP server to check the screen.
 
 ## Rules
 - Plain JavaScript (ES modules), Node 20+, **no runtime dependencies**. Ask before adding any package.
