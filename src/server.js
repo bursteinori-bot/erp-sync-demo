@@ -3,7 +3,8 @@ import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createErp } from './erp-mock.js';
 import { createErpB } from './erp-mock-b.js';
-import { adaptB } from './adapters.js';
+import { createErpC } from './erp-mock-c.js';
+import { adaptB, adaptC } from './adapters.js';
 import { createStore } from './store.js';
 import { startSync } from './sync.js';
 
@@ -12,9 +13,12 @@ const PORT = Number(process.env.PORT || 8080);
 const MINUTES = Number(process.env.SYNC_MINUTES || 5);
 const DEMO_TICK_SECONDS = Number(process.env.DEMO_TICK_SECONDS || 20);
 
-// ERP=b runs the same sync against the second fake ERP, through its adapter.
-const erp = process.env.ERP === 'b' ? adaptB(createErpB()) : createErp();
-const store = createStore(`${root}data/store-${process.env.ERP === 'b' ? 'b' : 'a'}.json`);
+// ERP=b or ERP=c runs the same sync against another fake ERP, through its adapter.
+const erpName = process.env.ERP === 'b' ? 'b' : process.env.ERP === 'c' ? 'c' : 'a';
+const erp = erpName === 'b'
+  ? adaptB(createErpB())
+  : erpName === 'c' ? adaptC(createErpC()) : createErp();
+const store = createStore(`${root}data/store-${erpName}.json`);
 await store.load();
 
 startSync(erp, store, {
