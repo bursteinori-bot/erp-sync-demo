@@ -1,0 +1,28 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+
+test('order document numbers are escaped in rendered cards', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script, 'expected the page script');
+  const pageScript = script.replace('  load(); setInterval(load, 15000);', '');
+  const order = {
+    docNum: '<img src=x onerror=alert(1)>',
+    part: 'Part A',
+    done: 0,
+    total: 1,
+    ready: true,
+    dueDate: '2026-12-20',
+    customer: 'Customer A',
+    quantity: 1,
+    missing: [],
+    overdue: false,
+    history: [],
+  };
+  const output = vm.runInNewContext(`${pageScript}\ncard(${JSON.stringify(order)})`, {});
+
+  assert.match(output, /#&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(output, /#<img/);
+});

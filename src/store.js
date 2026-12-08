@@ -6,7 +6,13 @@ export function createStore(file) {
   let state = { lastSync: null, orders: {} };
   return {
     async load() {
-      try { state = JSON.parse(await fs.readFile(file, 'utf8')); } catch { /* first run */ }
+      try {
+        state = JSON.parse(await fs.readFile(file, 'utf8'));
+      } catch (error) {
+        if (error.code !== 'ENOENT') {
+          throw new Error(`Failed to load store file ${file}: ${error.message}`, { cause: error });
+        }
+      }
       return state;
     },
     async save() {
