@@ -1,0 +1,29 @@
+// Adapters turn each ERP's own rows into the one order shape the sync understands:
+// { docNum, customer, part, quantity, dueDate, materialAllocated, fixturesReady, measuringToolsReady, programReady, updatedAt }
+// The sync only ever calls listOrders({ since }), so a new ERP needs a new adapter, never a change to the sync.
+
+/** Map one row of ERP "B" to the common order shape. */
+export function fromB(row) {
+  return {
+    docNum: row.ORDNAME,
+    customer: row.CUSTDES,
+    part: row.PARTNAME,
+    quantity: row.QUANT,
+    dueDate: row.DUEDATE,
+    materialAllocated: row.MATERIAL_OK === 'Y',
+    fixturesReady: row.FIXTURE_OK === 'Y',
+    measuringToolsReady: row.GAUGES_OK === 'Y',
+    programReady: row.CNC_PROGRAM_OK === 'Y',
+    updatedAt: row.UDATE,
+  };
+}
+
+/** Wrap ERP "B" so it looks like the common read-only interface. */
+export function adaptB(erpB) {
+  return {
+    async listOrders({ since } = {}) {
+      return (await erpB.getOrders(since)).map((row) => Object.freeze(fromB(row)));
+    },
+    tick: () => erpB.tick(),
+  };
+}

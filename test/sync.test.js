@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createErp } from '../src/erp-mock.js';
 import { memoryStore } from '../src/store.js';
-import { syncOnce } from '../src/sync.js';
+import { syncOnce, gateChanges } from '../src/sync.js';
 import { readiness } from '../src/readiness.js';
 
 function clock(start = Date.parse('2026-12-01T08:00:00Z')) {
@@ -43,4 +43,44 @@ test('the ERP hands out frozen copies, so the sync cannot write back', async () 
   const erp = createErp({ orders: 1 });
   const [row] = await erp.listOrders();
   assert.throws(() => { 'use strict'; row.programReady = true; });
+});
+
+test('each order keeps a history of what changed at the gate', async () => {
+  const c = clock();
+  const erp = createErp({ orders: 3, now: c.now });
+  const store = memoryStore();
+  c.advance(1000);
+  await syncOnce(erp, store, c.iso);
+  c.advance(60_000);
+  const docNum = erp.tick();
+  c.advance(1000);
+  await syncOnce(erp, store, c.iso);
+  const { history } = store.state.orders[docNum];
+  // tick() may set a flag that was already true; then nothing changed and there is no entry.
+  for (const entry of history) {
+    assert.ok(entry.changes.length > 0);
+    for (const ch of entry.changes) assert.equal(ch.ready, true);
+  }
+  const untouched = Object.values(store.state.orders).filter((o) => o.docNum !== docNum);
+  for (const o of untouched) assert.deepEqual(o.history, []);
+});
+
+test('gateChanges lists only the checks that flipped', () => {
+  const prev = { materialAllocated: false, fixturesReady: true, measuringToolsReady: true, programReady: false };
+  const next = { ...prev, materialAllocated: true };
+  assert.deepEqual(gateChanges(prev, next), [{ field: 'materialAllocated', label: 'Raw material', ready: true }]);
+});
+
+test('history is capped', async () => {
+  const c = clock();
+  const erp = createErp({ orders: 1, now: c.now });
+  const store = memoryStore();
+  await syncOnce(erp, store, c.iso);
+  for (let i = 0; i < 30; i++) {
+    const order = store.state.orders[1001];
+    order.programReady = !order.programReady; // fake a different previous state each pass
+    c.advance(60_000); erp.tick(); c.advance(1000);
+    await syncOnce(erp, store, c.iso);
+  }
+  assert.ok(store.state.orders[1001].history.length <= 10);
 });

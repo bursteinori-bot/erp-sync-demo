@@ -1,4 +1,13 @@
-import { readiness } from './readiness.js';
+import { readiness, GATE } from './readiness.js';
+
+const HISTORY_LIMIT = 10;
+
+/** Which readiness checks changed between two versions of an order. */
+export function gateChanges(prev, next) {
+  return GATE
+    .filter(([key]) => Boolean(prev[key]) !== Boolean(next[key]))
+    .map(([key, label]) => ({ field: key, label, ready: Boolean(next[key]) }));
+}
 
 /**
  * One sync pass: read orders changed since the last sync and upsert them into the store.
@@ -12,7 +21,10 @@ export async function syncOnce(erp, store, now = () => new Date().toISOString())
   for (const row of rows) {
     const prev = state.orders[row.docNum];
     if (prev && prev.updatedAt === row.updatedAt) continue;
-    state.orders[row.docNum] = { ...row, ...readiness(row) };
+    const history = prev?.history ?? [];
+    const changes = prev ? gateChanges(prev, row) : [];
+    if (changes.length) history.unshift({ at: row.updatedAt, changes });
+    state.orders[row.docNum] = { ...row, ...readiness(row), history: history.slice(0, HISTORY_LIMIT) };
     changed.push(row.docNum);
   }
   state.lastSync = startedAt;
