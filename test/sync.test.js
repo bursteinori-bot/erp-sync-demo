@@ -14,6 +14,8 @@ test('readiness lists what is missing', () => {
   const r = readiness({ materialAllocated: true, fixturesReady: false, measuringToolsReady: true, programReady: false, drawingApproved: true });
   assert.equal(r.ready, false);
   assert.deepEqual(r.missing, ['Fixtures', 'Programming']);
+  assert.equal(r.done, 3);
+  assert.equal(r.total, 5);
 });
 
 test('an order is not ready until its drawing is approved', () => {
