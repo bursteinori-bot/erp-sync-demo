@@ -25,3 +25,29 @@ test('preparing orders does not mutate the source orders', () => {
 
   assert.deepEqual(orders, original);
 });
+
+test('overdue status uses the Jerusalem date at the UTC date boundary', () => {
+  const orderDueToday = [{ dueDate: '2026-12-08' }];
+  const orderDueYesterday = [{ dueDate: '2026-12-07' }];
+
+  assert.equal(prepareOrders(orderDueYesterday, new Date('2026-12-07T23:30:00Z'))[0].overdue, true);
+  assert.equal(prepareOrders(orderDueToday, new Date('2026-12-08T00:30:00Z'))[0].overdue, false);
+});
+
+test('overdue status uses the TZ_NAME environment time zone when configured', () => {
+  const previousTimeZone = process.env.TZ_NAME;
+  process.env.TZ_NAME = 'America/Los_Angeles';
+
+  try {
+    assert.equal(
+      prepareOrders([{ dueDate: '2026-12-07' }], new Date('2026-12-08T00:30:00Z'))[0].overdue,
+      false,
+    );
+  } finally {
+    if (previousTimeZone === undefined) {
+      delete process.env.TZ_NAME;
+    } else {
+      process.env.TZ_NAME = previousTimeZone;
+    }
+  }
+});
