@@ -11,21 +11,27 @@
   header { padding:24px 16px 8px; max-width:1100px; margin:0 auto; }
   h1 { margin:0; font-size:28px; }
   .sub { color:var(--muted); }
-  .cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; padding:16px; max-width:1100px; margin:0 auto; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:16px; padding:16px; max-width:1100px; margin:0 auto; }
   h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
   .card { background:var(--card); border:2px solid var(--ink); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
   .card.blocked { border-color:var(--red); }
-  .top { display:flex; justify-content:space-between; font-weight:700; }
+  .top { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-weight:700; }
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .chip { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--red); color:var(--red); }
   .chip.ok { border-color:var(--ok); color:var(--ok); }
+  .hist { margin:8px 0 0; padding:0; list-style:none; font-size:13px; color:var(--muted); }
+  .hist b { color:var(--ok); font-weight:600; }
+  .hist b.no { color:var(--red); }
+  #late { display:none; max-width:1068px; margin:8px auto 0; padding:10px 14px; border:2px solid var(--red); border-radius:10px; color:var(--red); font-weight:600; background:var(--card); }
+  #late.on { display:block; }
 </style>
 </head>
 <body>
 <header>
   <h1>Orders, from intake to the shop floor</h1>
-  <div class="sub">Read-only copy of the ERP. Last sync: <span id="sync">-</span></div>
+  <div class="sub">Read-only copy of the ERP. Last sync: <span id="sync">-</span> <span id="age"></span></div>
 </header>
+<div id="late" role="alert"></div>
 <div class="cols">
   <section><h2>Blocked at the gate</h2><div id="blocked"></div></section>
   <section><h2>Ready for production</h2><div id="ready"></div></section>
@@ -33,14 +39,30 @@
 <script>
   const GATE = ['Raw material', 'Fixtures', 'Measuring tools', 'Programming'];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function history(o) {
+    const items = (o.history || []).slice(0, 3).map((h) => `<li>${time(h.at)} · ${h.changes
+      .map((c) => `${esc(c.label)} <b class="${c.ready ? '' : 'no'}">${c.ready ? 'ready' : 'not ready'}</b>`).join(', ')}</li>`);
+    return items.length ? `<ul class="hist">${items.join('')}</ul>` : '';
+  }
+  function ago(ms) {
+    const m = Math.round(ms / 60000);
+    return m < 1 ? 'just now' : m === 1 ? '1 minute ago' : `${m} minutes ago`;
+  }
   function card(o) {
     const chips = GATE.map((g) => `<span class="chip ${o.missing.includes(g) ? '' : 'ok'}">${g}</span>`).join('');
     return `<div class="card ${o.ready ? '' : 'blocked'}"><div class="top"><span>#${o.docNum} · ${esc(o.part)}</span><span>${esc(o.dueDate)}</span></div>
-      <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${chips}</div></div>`;
+      <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${chips}</div>${history(o)}</div>`;
   }
   async function load() {
-    const { lastSync, orders } = await fetch('/api/orders').then((r) => r.json());
+    const { lastSync, intervalMinutes, now, orders } = await fetch('/api/orders').then((r) => r.json());
     document.getElementById('sync').textContent = lastSync ? new Date(lastSync).toLocaleTimeString() : '-';
+    const age = lastSync ? Date.parse(now) - Date.parse(lastSync) : Infinity;
+    document.getElementById('age').textContent = lastSync ? `(${ago(age)})` : '';
+    const late = age > 2 * intervalMinutes * 60000;
+    const $late = document.getElementById('late');
+    $late.classList.toggle('on', late);
+    $late.textContent = late ? `The sync is late: the last pass was ${lastSync ? ago(age) : 'never'}, and it should run every ${intervalMinutes} minutes. The numbers below may be out of date.` : '';
     document.getElementById('blocked').innerHTML = orders.filter((o) => !o.ready).map(card).join('') || '<p class="sub">Nothing blocked.</p>';
     document.getElementById('ready').innerHTML = orders.filter((o) => o.ready).map(card).join('') || '<p class="sub">Nothing ready yet.</p>';
   }
