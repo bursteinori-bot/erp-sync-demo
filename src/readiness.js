@@ -7,7 +7,8 @@ export const GATE = [
   ['drawingApproved', 'Drawing approved'],
 ];
 
+/** Summarize the readiness checks for an order. */
 export function readiness(order) {
   const missing = GATE.filter(([key]) => !order[key]).map(([, label]) => label);
-  return { ready: missing.length === 0, missing };
+  return { ready: missing.length === 0, missing, done: GATE.length - missing.length, total: GATE.length };
 }
