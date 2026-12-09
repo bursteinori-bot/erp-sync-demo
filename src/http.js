@@ -25,9 +25,49 @@ export function customerCsvFilename(customer) {
 }
 
 /** Create the HTTP handler for orders and the dashboard. */
-export function createRequestHandler({ root, store, minutes, erpName, now = () => new Date() }) {
+export function createRequestHandler({
+  root,
+  store,
+  minutes,
+  erpName,
+  now = () => new Date(),
+  syncMetrics = { runs: 0, changedOrders: 0 },
+}) {
   return async (req, res) => {
     const requestUrl = new URL(req.url, 'http://localhost');
+    if (requestUrl.pathname === '/metrics') {
+      const currentTime = now();
+      const lastSync = store.state.lastSync;
+      const lastSuccess = lastSync ? Date.parse(lastSync) / 1000 : 0;
+      const age = lastSync ? (currentTime.getTime() - Date.parse(lastSync)) / 1000 : '+Inf';
+      const summary = summarize(prepareOrders(Object.values(store.state.orders), currentTime));
+      const lines = [
+        '# HELP erp_sync_last_success_timestamp_seconds Unix timestamp of the last successful sync.',
+        '# TYPE erp_sync_last_success_timestamp_seconds gauge',
+        `erp_sync_last_success_timestamp_seconds ${lastSuccess}`,
+        '# HELP erp_sync_age_seconds Seconds since the last successful sync.',
+        '# TYPE erp_sync_age_seconds gauge',
+        `erp_sync_age_seconds ${age}`,
+        '# HELP erp_orders Current synced orders by readiness status.',
+        '# TYPE erp_orders gauge',
+        `erp_orders{status="ready"} ${summary.ready}`,
+        `erp_orders{status="blocked"} ${summary.blocked}`,
+        '# HELP erp_orders_overdue Current synced orders past their due date.',
+        '# TYPE erp_orders_overdue gauge',
+        `erp_orders_overdue ${summary.overdue}`,
+        '# HELP erp_sync_runs_total Successful sync runs since the server started.',
+        '# TYPE erp_sync_runs_total counter',
+        `erp_sync_runs_total ${syncMetrics.runs}`,
+        '# HELP erp_sync_changed_orders_total Orders changed by successful sync runs since the server started.',
+        '# TYPE erp_sync_changed_orders_total counter',
+        `erp_sync_changed_orders_total ${syncMetrics.changedOrders}`,
+      ];
+      res.writeHead(200, {
+        'content-type': 'text/plain; version=0.0.4; charset=utf-8',
+        'cache-control': 'no-store',
+      });
+      return res.end(`${lines.join('\n')}\n`);
+    }
     if (requestUrl.pathname === '/api/health') {
       const health = getSyncHealth(store.state.lastSync, minutes, now());
       res.writeHead(health.ok ? 200 : 503, { 'content-type': 'application/json' });

@@ -22,14 +22,25 @@ const erp = erpName === 'b'
   : erpName === 'c' ? adaptC(createErpC()) : createErp();
 const store = createStore(path.join(DATA_DIR, `store-${erpName}.json`));
 await store.load();
+const syncMetrics = { runs: 0, changedOrders: 0 };
 
 startSync(erp, store, {
   minutes: MINUTES,
-  onSync: (changed) => console.log(`[sync] ${new Date().toISOString()} ${changed.length} order(s) updated`),
+  onSync: (changed) => {
+    syncMetrics.runs += 1;
+    syncMetrics.changedOrders += changed.length;
+    console.log(`[sync] ${new Date().toISOString()} ${changed.length} order(s) updated`);
+  },
 });
 // Demo only: someone "works in the ERP" every few seconds.
 setInterval(() => erp.tick(), DEMO_TICK_SECONDS * 1000);
 
-const server = http.createServer(createRequestHandler({ root, store, minutes: MINUTES, erpName }));
+const server = http.createServer(createRequestHandler({
+  root,
+  store,
+  minutes: MINUTES,
+  erpName,
+  syncMetrics,
+}));
 
 server.listen(PORT, () => console.log(`One screen at http://localhost:${PORT} (sync every ${MINUTES} min)`));
