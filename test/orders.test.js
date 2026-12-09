@@ -1,7 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterOrders, prepareOrders, summarize } from '../src/orders.js';
+import { filterOrders, prepareOrders, searchOrders, summarize } from '../src/orders.js';
 import { toCsv } from '../src/csv.js';
+
+test('searchOrders matches document numbers and parts case-insensitively without mutation', () => {
+  const orders = [
+    { docNum: 42, part: 'Widget A' },
+    { docNum: 143, part: 'Other' },
+    { docNum: 7, part: 'widget b' },
+  ];
+  const original = structuredClone(orders);
+
+  assert.deepEqual(searchOrders(orders, '  4 '), [orders[0], orders[1]]);
+  assert.deepEqual(searchOrders(orders, ' WIDGET '), [orders[0], orders[2]]);
+  assert.deepEqual(orders, original);
+});
+
+test('searchOrders returns every order for an empty query and combines with customer filtering', () => {
+  const orders = [
+    { docNum: 42, customer: 'Customer A', part: 'Widget A' },
+    { docNum: 143, customer: 'Customer B', part: 'Widget B' },
+    { docNum: 7, customer: 'Customer A', part: 'Other' },
+  ];
+
+  assert.deepEqual(searchOrders(orders, ''), orders);
+  assert.deepEqual(searchOrders(orders, '   '), orders);
+  assert.deepEqual(
+    filterOrders(searchOrders(orders, 'widget'), 'Customer A'),
+    [orders[0]],
+  );
+});
 
 test('filterOrders selects exact customer names without mutating input', () => {
   const orders = [

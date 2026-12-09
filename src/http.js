@@ -1,5 +1,5 @@
 import { promises as fs } from 'node:fs';
-import { filterOrders, prepareOrders, summarize } from './orders.js';
+import { filterOrders, prepareOrders, searchOrders, summarize } from './orders.js';
 import { toCsv } from './csv.js';
 import { getSyncHealth } from './health.js';
 
@@ -24,7 +24,8 @@ export function createRequestHandler({ root, store, minutes, erpName, now = () =
       const allOrders = prepareOrders(Object.values(store.state.orders), currentTime);
       const customers = [...new Set(allOrders.map(({ customer }) => customer))].sort();
       const customer = requestUrl.searchParams.get('customer');
-      const orders = filterOrders(allOrders, customer);
+      const query = requestUrl.searchParams.get('q');
+      const orders = filterOrders(searchOrders(allOrders, query), customer);
       if (requestUrl.pathname === '/api/orders.csv') {
         res.writeHead(200, {
           'content-type': 'text/csv; charset=utf-8',
