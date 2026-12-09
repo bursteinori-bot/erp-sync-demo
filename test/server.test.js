@@ -276,6 +276,89 @@ test('CSV endpoint searches by query together with the customer filter', async (
   }
 });
 
+test('orders endpoints return body-based ETags and honor matching If-None-Match', async () => {
+  let currentTime = '2026-12-08T12:00:00Z';
+  const store = {
+    state: {
+      lastSync: '2026-12-08T12:00:00Z',
+      orders: {
+        42: {
+          docNum: 42,
+          customer: 'Customer A',
+          part: 'Widget A',
+          quantity: 3,
+          dueDate: '2026-12-10',
+          ready: true,
+          missing: [],
+        },
+        43: {
+          docNum: 43,
+          customer: 'Customer B',
+          part: 'Widget B',
+          quantity: 2,
+          dueDate: '2026-12-11',
+          ready: false,
+          missing: ['Fixtures'],
+        },
+      },
+    },
+  };
+  const server = createServer(createRequestHandler({
+    root: '',
+    store,
+    minutes: 5,
+    erpName: 'a',
+    now: () => new Date(currentTime),
+  }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const response = await fetch(`${url}/api/orders`);
+    const etag = response.headers.get('etag');
+
+    assert.equal(response.status, 200);
+    assert.match(etag, /^"[a-f0-9]+"$/);
+    await response.arrayBuffer();
+
+    const notModified = await fetch(`${url}/api/orders`, {
+      headers: { 'if-none-match': etag },
+    });
+    assert.equal(notModified.status, 304);
+    assert.equal(await notModified.text(), '');
+
+    const filtered = await fetch(`${url}/api/orders?customer=Customer%20A`);
+    assert.notEqual(filtered.headers.get('etag'), etag);
+
+    const searched = await fetch(`${url}/api/orders?q=Widget%20B`);
+    assert.notEqual(searched.headers.get('etag'), etag);
+
+    currentTime = '2026-12-08T12:00:01Z';
+    const refreshed = await fetch(`${url}/api/orders`);
+    const refreshedEtag = refreshed.headers.get('etag');
+    assert.notEqual(refreshedEtag, etag);
+    assert.equal((await refreshed.json()).now, new Date(currentTime).toISOString());
+
+    store.state.orders[42].quantity = 4;
+    const changed = await fetch(`${url}/api/orders`);
+    assert.notEqual(changed.headers.get('etag'), refreshedEtag);
+
+    const csv = await fetch(`${url}/api/orders.csv`);
+    const csvEtag = csv.headers.get('etag');
+    assert.match(csvEtag, /^"[a-f0-9]+"$/);
+    await csv.arrayBuffer();
+    const unchangedCsv = await fetch(`${url}/api/orders.csv`, {
+      headers: { 'if-none-match': csvEtag },
+    });
+    assert.equal(unchangedCsv.status, 304);
+    assert.equal(await unchangedCsv.text(), '');
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+});
+
 test('CSV filename helper strips unsafe customer characters', () => {
   assert.equal(customerCsvFilename('Customer A / B!?'), 'orders-customer-a-b.csv');
 });

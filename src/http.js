@@ -1,7 +1,21 @@
+import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { filterOrders, prepareOrders, searchOrders, summarize } from './orders.js';
 import { toCsv } from './csv.js';
 import { getSyncHealth } from './health.js';
+
+/** Send a body with a content-derived ETag, or an empty 304 for a matching validator. */
+function sendWithEtag(req, res, body, headers) {
+  const etag = `"${createHash('sha1').update(body).digest('hex')}"`;
+  const ifNoneMatch = req.headers['if-none-match'];
+  const matches = ifNoneMatch?.split(',').some((tag) => {
+    const candidate = tag.trim();
+    return candidate === '*' || candidate.replace(/^W\//, '') === etag;
+  });
+
+  res.writeHead(matches ? 304 : 200, { ...headers, 'cache-control': 'no-cache', etag });
+  return res.end(matches ? undefined : body);
+}
 
 /** Build a safe CSV download filename for one customer. */
 export function customerCsvFilename(customer) {
@@ -27,14 +41,12 @@ export function createRequestHandler({ root, store, minutes, erpName, now = () =
       const query = requestUrl.searchParams.get('q');
       const orders = filterOrders(searchOrders(allOrders, query), customer);
       if (requestUrl.pathname === '/api/orders.csv') {
-        res.writeHead(200, {
+        return sendWithEtag(req, res, toCsv(orders), {
           'content-type': 'text/csv; charset=utf-8',
           'content-disposition': `attachment; filename="${customerCsvFilename(customer)}"`,
         });
-        return res.end(toCsv(orders));
       }
-      res.writeHead(200, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({
+      const body = JSON.stringify({
         lastSync: store.state.lastSync,
         intervalMinutes: minutes,
         now: currentTime.toISOString(),
@@ -43,7 +55,8 @@ export function createRequestHandler({ root, store, minutes, erpName, now = () =
         summary: summarize(orders),
         customers,
         erp: erpName,
-      }));
+      });
+      return sendWithEtag(req, res, body, { 'content-type': 'application/json' });
     }
     if (requestUrl.pathname === '/' || requestUrl.pathname === '/index.html') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
