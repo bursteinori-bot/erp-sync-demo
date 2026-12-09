@@ -319,7 +319,9 @@ test('orders endpoints return body-based ETags and honor matching If-None-Match'
 
     assert.equal(response.status, 200);
     assert.match(etag, /^"[a-f0-9]+"$/);
-    await response.arrayBuffer();
+    assert.ok(response.headers.get('date'));
+    const body = await response.json();
+    assert.equal(Object.hasOwn(body, 'now'), false);
 
     const notModified = await fetch(`${url}/api/orders`, {
       headers: { 'if-none-match': etag },
@@ -334,14 +336,16 @@ test('orders endpoints return body-based ETags and honor matching If-None-Match'
     assert.notEqual(searched.headers.get('etag'), etag);
 
     currentTime = '2026-12-08T12:00:01Z';
-    const refreshed = await fetch(`${url}/api/orders`);
-    const refreshedEtag = refreshed.headers.get('etag');
-    assert.notEqual(refreshedEtag, etag);
-    assert.equal((await refreshed.json()).now, new Date(currentTime).toISOString());
+    const secondNotModified = await fetch(`${url}/api/orders`, {
+      headers: { 'if-none-match': etag },
+    });
+    assert.equal(secondNotModified.status, 304);
+    assert.equal(secondNotModified.headers.get('etag'), etag);
+    assert.equal(await secondNotModified.text(), '');
 
     store.state.orders[42].quantity = 4;
     const changed = await fetch(`${url}/api/orders`);
-    assert.notEqual(changed.headers.get('etag'), refreshedEtag);
+    assert.notEqual(changed.headers.get('etag'), etag);
 
     const csv = await fetch(`${url}/api/orders.csv`);
     const csvEtag = csv.headers.get('etag');

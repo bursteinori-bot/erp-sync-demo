@@ -61,8 +61,10 @@
   }
   async function load() {
     document.getElementById('csv-download').href = `/api/orders.csv${location.search}`;
-    const { lastSync, intervalMinutes, now, health, orders, summary, erp, customers } =
-      await fetch(`/api/orders${location.search}`).then((r) => r.json());
+    const response = await fetch(`/api/orders${location.search}`);
+    const responseDate = response.headers.get('date');
+    const serverTime = responseDate ? Date.parse(responseDate) : Date.now();
+    const { lastSync, intervalMinutes, health, orders, summary, erp, customers } = await response.json();
     const $customer = document.getElementById('customer-filter');
     const $search = document.getElementById('order-search');
     const selectedCustomer = new URLSearchParams(location.search).get('customer') || '';
@@ -74,7 +76,7 @@
     document.getElementById('sync').textContent = lastSync ? new Date(lastSync).toLocaleTimeString() : '-';
     document.getElementById('summary').textContent =
       `${summary.blocked} blocked · ${summary.ready} ready · ${summary.overdue} overdue · ERP ${erp}`;
-    const age = lastSync ? Date.parse(now) - Date.parse(lastSync) : Infinity;
+    const age = lastSync ? serverTime - Date.parse(lastSync) : Infinity;
     document.getElementById('age').textContent = lastSync ? `(${ago(age)})` : '';
     const late = !health.ok;
     const $late = document.getElementById('late');

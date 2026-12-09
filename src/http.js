@@ -49,7 +49,6 @@ export function createRequestHandler({ root, store, minutes, erpName, now = () =
       const body = JSON.stringify({
         lastSync: store.state.lastSync,
         intervalMinutes: minutes,
-        now: currentTime.toISOString(),
         health: getSyncHealth(store.state.lastSync, minutes, currentTime),
         orders,
         summary: summarize(orders),
