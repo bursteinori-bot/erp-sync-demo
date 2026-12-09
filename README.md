@@ -35,6 +35,7 @@ ERP=c npm start      # the same screen, fed by the third fake ERP
 - `DEMO_TICK_SECONDS` sets how often the fake ERP changes (default `20`).
 - `ERP` selects the fake ERP (`a`, `b`, or `c`; default `a`).
 - `DATA_DIR` sets the directory for the synced JSON store (default `data/`).
+- `TZ_NAME` sets the time zone used to determine the overdue date (default `Asia/Jerusalem`).
 
 ## Test
 

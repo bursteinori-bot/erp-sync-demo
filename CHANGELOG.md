@@ -12,9 +12,10 @@
 
 ### Fixed
 - Neutralize formula-like CSV fields (#40)
-- Include the sync boundary overlap when recording timestamps (#42)
+- Sync re-reads a 5-second overlap so changes at the lastSync boundary are not missed (#42)
 
 ### Changed
+- Remove the `now` field from `/api/orders`; clients should use the response `Date` header (#38)
 - Add ETags so unchanged order responses are not resent (#38)
 
 ## 0.2.0 - 2026-12-08
