@@ -112,6 +112,25 @@ async function smokeErp(erp, dataDir) {
     const health = await fetch(`${url}/api/health`);
     if (health.status !== 200) throw new Error(`ERP ${erp}: health endpoint returned ${health.status}`);
 
+    const metricsDeadline = Date.now() + 5000;
+    let metricsResponse;
+    let metricsBody = '';
+    do {
+      metricsResponse = await fetch(`${url}/metrics`);
+      metricsBody = await metricsResponse.text();
+      const runs = Number(metricsBody.match(/^erp_sync_runs_total (\d+)$/m)?.[1] ?? 0);
+      const changed = Number(metricsBody.match(/^erp_sync_changed_orders_total (\d+)$/m)?.[1] ?? 0);
+      if (metricsResponse.status === 200 && runs >= 1 && changed >= ordersBody.orders.length) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } while (Date.now() < metricsDeadline);
+    if (metricsResponse.status !== 200
+      || !metricsResponse.headers.get('content-type')?.startsWith('text/plain; version=0.0.4')
+      || !metricsBody.includes('# TYPE erp_sync_runs_total counter')
+      || !/^erp_sync_runs_total [1-9]\d*$/m.test(metricsBody)
+      || Number(metricsBody.match(/^erp_sync_changed_orders_total (\d+)$/m)?.[1] ?? 0) < ordersBody.orders.length) {
+      throw new Error(`ERP ${erp}: metrics endpoint did not report the completed initial sync`);
+    }
+
     const csv = await fetch(`${url}/api/orders.csv`);
     const csvBody = Buffer.from(await csv.arrayBuffer()).toString('utf8');
     if (csv.status !== 200 || !csvBody.startsWith('\uFEFF')) {

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequestHandler, customerCsvFilename } from '../src/http.js';
+import { prepareOrders, summarize } from '../src/orders.js';
 
 /** Request the health endpoint through the real HTTP handler. */
 async function requestHealth(lastSync, currentTime) {
@@ -17,6 +18,28 @@ async function requestHealth(lastSync, currentTime) {
   try {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
     return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+}
+
+/** Request the Prometheus metrics endpoint through the real HTTP handler. */
+async function requestMetrics(store, currentTime, syncMetrics) {
+  const server = createServer(createRequestHandler({
+    root: '',
+    store,
+    minutes: 5,
+    erpName: 'a',
+    now: () => new Date(currentTime),
+    syncMetrics,
+  }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/metrics`);
+    return { response, body: await response.text() };
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());
@@ -61,6 +84,59 @@ test('health endpoint reports a missing first sync as unhealthy', async () => {
     lastSync: null,
     lateBy: null,
   });
+});
+
+test('/metrics exposes uncached Prometheus metrics for all orders and sync totals', async () => {
+  const currentTime = '2026-12-08T12:00:00Z';
+  const store = {
+    state: {
+      lastSync: '2026-12-08T11:59:30Z',
+      orders: {
+        1: { docNum: 1, customer: 'Customer A', dueDate: '2026-12-07', ready: true },
+        2: { docNum: 2, customer: 'Customer B', dueDate: '2026-12-09', ready: true },
+        3: { docNum: 3, customer: 'Customer A', dueDate: '2026-12-08', ready: false },
+        4: { docNum: 4, customer: 'Customer B', dueDate: '2026-12-10', ready: false },
+      },
+    },
+  };
+  const syncMetrics = { runs: 3, changedOrders: 7 };
+  const { response, body } = await requestMetrics(store, currentTime, syncMetrics);
+  const summary = summarize(prepareOrders(
+    Object.values(store.state.orders),
+    new Date(currentTime),
+  ));
+  const expectedMetrics = [
+    ['erp_sync_last_success_timestamp_seconds', Date.parse(store.state.lastSync) / 1000],
+    ['erp_sync_age_seconds', 30],
+    ['erp_orders{status="ready"}', summary.ready],
+    ['erp_orders{status="blocked"}', summary.blocked],
+    ['erp_orders_overdue', summary.overdue],
+    ['erp_sync_runs_total', syncMetrics.runs],
+    ['erp_sync_changed_orders_total', syncMetrics.changedOrders],
+  ];
+  const secondClock = await requestMetrics(store, '2026-12-08T12:00:01Z', syncMetrics);
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^text\/plain; version=0\.0\.4/);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('etag'), null);
+  assert.equal(secondClock.response.headers.get('etag'), null);
+  assert.notEqual(body, secondClock.body);
+  assert.match(secondClock.body, /^erp_sync_age_seconds 31$/m);
+  for (const name of [
+    'erp_sync_last_success_timestamp_seconds',
+    'erp_sync_age_seconds',
+    'erp_orders',
+    'erp_orders_overdue',
+    'erp_sync_runs_total',
+    'erp_sync_changed_orders_total',
+  ]) {
+    assert.match(body, new RegExp(`^# HELP ${name} .+$`, 'm'));
+    assert.match(body, new RegExp(`^# TYPE ${name} (gauge|counter)$`, 'm'));
+  }
+  for (const [sample, value] of expectedMetrics) {
+    assert.match(body, new RegExp(`^${sample.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ${value}$`, 'm'));
+  }
 });
 
 test('orders API includes the health result used by the screen', async () => {

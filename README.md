@@ -13,6 +13,8 @@ All data here is made up. The fake ERP has no write methods, and it hands out fr
 - **A readiness gate** (`src/readiness.js`): an order goes to the floor only when raw material, fixtures, measuring tools and programming are ready and the drawing is approved.
 - **One screen** (`public/index.html`): blocked orders and ready orders, with what is missing on each card,
   the last changes at the gate, and a red warning when the sync is more than two intervals late.
+- **Prometheus metrics** (`GET /metrics`): sync freshness, ready/blocked/overdue order gauges, and successful
+  sync run and changed-order counters since the server started.
 - **Adapters** (`src/adapters.js`): two additional fake ERPs with different field names (`src/erp-mock-b.js`
   and `src/erp-mock-c.js`) run through the same sync, unchanged. Adding an ERP means adding an adapter, not
   touching the sync.
