@@ -81,6 +81,71 @@ test('CSV export quotes fields containing newlines', () => {
   assert.match(toCsv(orders), /"Customer A\nCustomer B"/);
 });
 
+test('CSV export neutralizes formula-like strings without changing numeric values', () => {
+  const orders = [
+    {
+      docNum: 1,
+      customer: '=1+1',
+      part: 'Part A',
+      quantity: -3,
+      dueDate: '2026-12-10',
+      ready: false,
+      missing: [],
+      overdue: false,
+    },
+    {
+      docNum: 2,
+      customer: '+SUM(A1)',
+      part: 'Part A',
+      quantity: 1,
+      dueDate: '2026-12-10',
+      ready: false,
+      missing: [],
+      overdue: false,
+    },
+    {
+      docNum: 3,
+      customer: '-cmd',
+      part: 'Part A',
+      quantity: 1,
+      dueDate: '2026-12-10',
+      ready: false,
+      missing: [],
+      overdue: false,
+    },
+    {
+      docNum: 4,
+      customer: '@x',
+      part: 'Part A',
+      quantity: 1,
+      dueDate: '2026-12-10',
+      ready: false,
+      missing: [],
+      overdue: false,
+    },
+    {
+      docNum: 5,
+      customer: '=x, y',
+      part: 'Part A',
+      quantity: 1,
+      dueDate: '2026-12-10',
+      ready: false,
+      missing: [],
+      overdue: false,
+    },
+  ];
+
+  assert.equal(
+    toCsv(orders),
+    '\uFEFForder,customer,part,quantity,due date,ready,missing,overdue\n'
+      + "1,'=1+1,Part A,-3,2026-12-10,false,,false\n"
+      + "2,'+SUM(A1),Part A,1,2026-12-10,false,,false\n"
+      + "3,'-cmd,Part A,1,2026-12-10,false,,false\n"
+      + "4,'@x,Part A,1,2026-12-10,false,,false\n"
+      + '5,"\'=x, y",Part A,1,2026-12-10,false,,false\n',
+  );
+});
+
 test('summarize counts blocked, ready, and overdue orders without mutating input', () => {
   const orders = [
     { ready: false, overdue: true },
