@@ -50,6 +50,14 @@ test('the sync warning uses the shared health result', async () => {
   assert.doesNotMatch(html, /age > 2 \* intervalMinutes/);
 });
 
+test('sync age uses the response Date header with a local clock fallback', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+  assert.match(html, /response\.headers\.get\('date'\)/);
+  assert.match(html, /responseDate \? Date\.parse\(responseDate\) : Date\.now\(\)/);
+  assert.match(html, /serverTime - Date\.parse\(lastSync\)/);
+});
+
 test('order document numbers are escaped in rendered cards', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
