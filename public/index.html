@@ -64,8 +64,10 @@
     const { lastSync, intervalMinutes, now, health, orders, summary, erp, customers } =
       await fetch(`/api/orders${location.search}`).then((r) => r.json());
     const $customer = document.getElementById('customer-filter');
+    const $search = document.getElementById('order-search');
     const selectedCustomer = new URLSearchParams(location.search).get('customer') || '';
-    document.getElementById('order-search').value = new URLSearchParams(location.search).get('q') || '';
+    const selectedQuery = new URLSearchParams(location.search).get('q') || '';
+    if ($search.value !== selectedQuery && document.activeElement !== $search) $search.value = selectedQuery;
     $customer.replaceChildren(new Option('All customers', ''));
     for (const customer of customers) $customer.add(new Option(customer, customer));
     $customer.value = selectedCustomer;
@@ -93,7 +95,7 @@
     const url = new URL(location.href);
     if (event.target.value.trim()) url.searchParams.set('q', event.target.value);
     else url.searchParams.delete('q');
-    history.pushState(null, '', url);
+    history.replaceState(null, '', url);
     load();
   }
   document.getElementById('order-search').addEventListener('input', updateSearch);
