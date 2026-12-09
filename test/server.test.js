@@ -99,7 +99,7 @@ test('/metrics exposes uncached Prometheus metrics for all orders and sync total
       },
     },
   };
-  const syncMetrics = { runs: 3, changedOrders: 7 };
+  const syncMetrics = { runs: 3, changedOrders: 7, failures: 2 };
   const { response, body } = await requestMetrics(store, currentTime, syncMetrics);
   const summary = summarize(prepareOrders(
     Object.values(store.state.orders),
@@ -113,6 +113,7 @@ test('/metrics exposes uncached Prometheus metrics for all orders and sync total
     ['erp_orders_overdue', summary.overdue],
     ['erp_sync_runs_total', syncMetrics.runs],
     ['erp_sync_changed_orders_total', syncMetrics.changedOrders],
+    ['erp_sync_failures_total', syncMetrics.failures],
   ];
   const secondClock = await requestMetrics(store, '2026-12-08T12:00:01Z', syncMetrics);
 
@@ -130,6 +131,7 @@ test('/metrics exposes uncached Prometheus metrics for all orders and sync total
     'erp_orders_overdue',
     'erp_sync_runs_total',
     'erp_sync_changed_orders_total',
+    'erp_sync_failures_total',
   ]) {
     assert.match(body, new RegExp(`^# HELP ${name} .+$`, 'm'));
     assert.match(body, new RegExp(`^# TYPE ${name} (gauge|counter)$`, 'm'));

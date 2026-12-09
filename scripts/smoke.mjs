@@ -44,15 +44,19 @@ async function waitForHealth(child, url, output) {
 
 /** Stop a server process, force-killing it if graceful shutdown stalls. */
 async function stopServer(child) {
-  if (child.exitCode !== null) return;
-  await new Promise((resolve) => {
-    const timeout = setTimeout(() => child.kill('SIGKILL'), 3000);
-    child.once('exit', () => {
-      clearTimeout(timeout);
-      resolve();
+  if (child.exitCode === null) {
+    await new Promise((resolve) => {
+      const timeout = setTimeout(() => child.kill('SIGKILL'), 3000);
+      child.once('exit', () => {
+        clearTimeout(timeout);
+        resolve();
+      });
+      child.kill('SIGTERM');
     });
-    child.kill('SIGTERM');
-  });
+  }
+  if (child.exitCode !== 0) {
+    throw new Error(`Server did not exit with code 0 after SIGTERM (code ${child.exitCode}).`);
+  }
 }
 
 /** Check the server's dashboard and API endpoints for one ERP adapter. */

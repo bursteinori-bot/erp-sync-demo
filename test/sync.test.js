@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createErp } from '../src/erp-mock.js';
 import { memoryStore } from '../src/store.js';
-import { syncOnce, gateChanges } from '../src/sync.js';
+import { syncOnce, gateChanges, startSync } from '../src/sync.js';
 import { readiness } from '../src/readiness.js';
 
 function clock(start = Date.parse('2026-12-01T08:00:00Z')) {
@@ -126,4 +126,52 @@ test('history is capped', async () => {
     await syncOnce(erp, store, c.iso);
   }
   assert.ok(store.state.orders[1001].history.length <= 10);
+});
+
+test('startSync reports a failed ERP call and continues on the next run', async () => {
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  let intervalCallback;
+  globalThis.setInterval = (callback) => {
+    intervalCallback = callback;
+    return 1;
+  };
+  globalThis.clearInterval = () => {};
+
+  try {
+    const store = memoryStore();
+    store.state.lastSync = '2026-12-01T08:00:00.000Z';
+    const initialLastSync = store.state.lastSync;
+    const errors = [];
+    let attempts = 0;
+    let completedNextRun;
+    const nextRun = new Promise((resolve) => { completedNextRun = resolve; });
+    const erp = {
+      async listOrders() {
+        attempts += 1;
+        if (attempts === 1) throw new Error('ERP down');
+        return [];
+      },
+    };
+
+    const stop = startSync(erp, store, {
+      minutes: 1,
+      onError: (error) => errors.push(error),
+      onSync: completedNextRun,
+    });
+
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].message, 'ERP down');
+    assert.equal(store.state.lastSync, initialLastSync);
+
+    await intervalCallback();
+    assert.equal(attempts, 2);
+    assert.notEqual(store.state.lastSync, initialLastSync);
+    await nextRun;
+    stop();
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+  }
 });
