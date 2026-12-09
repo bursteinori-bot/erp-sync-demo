@@ -39,7 +39,7 @@ export function createRequestHandler({
       const currentTime = now();
       const lastSync = store.state.lastSync;
       const lastSuccess = lastSync ? Date.parse(lastSync) / 1000 : 0;
-      const age = lastSync ? (currentTime.getTime() - Date.parse(lastSync)) / 1000 : 0;
+      const age = lastSync ? (currentTime.getTime() - Date.parse(lastSync)) / 1000 : '+Inf';
       const summary = summarize(prepareOrders(Object.values(store.state.orders), currentTime));
       const lines = [
         '# HELP erp_sync_last_success_timestamp_seconds Unix timestamp of the last successful sync.',

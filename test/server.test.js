@@ -139,6 +139,17 @@ test('/metrics exposes uncached Prometheus metrics for all orders and sync total
   }
 });
 
+test('/metrics reports infinite sync age before the first successful sync', async () => {
+  const { body } = await requestMetrics(
+    { state: { lastSync: null, orders: {} } },
+    '2026-12-08T12:00:00Z',
+    { runs: 0, changedOrders: 0 },
+  );
+
+  assert.match(body, /^erp_sync_last_success_timestamp_seconds 0$/m);
+  assert.match(body, /^erp_sync_age_seconds \+Inf$/m);
+});
+
 test('orders API includes the health result used by the screen', async () => {
   const server = createServer(createRequestHandler({
     root: '',
