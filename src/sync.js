@@ -1,6 +1,7 @@
 import { readiness, GATE } from './readiness.js';
 
 const HISTORY_LIMIT = 10;
+const SYNC_OVERLAP_MS = 5_000;
 
 /** Which readiness checks changed between two versions of an order. */
 export function gateChanges(prev, next) {
@@ -16,7 +17,10 @@ export function gateChanges(prev, next) {
 export async function syncOnce(erp, store, now = () => new Date().toISOString()) {
   const state = store.state;
   const startedAt = now();
-  const rows = await erp.listOrders({ since: state.lastSync });
+  const since = state.lastSync
+    ? new Date(Date.parse(state.lastSync) - SYNC_OVERLAP_MS).toISOString()
+    : state.lastSync;
+  const rows = await erp.listOrders({ since });
   const changed = [];
   for (const row of rows) {
     const prev = state.orders[row.docNum];

@@ -52,6 +52,36 @@ test('second sync picks up only what changed', async () => {
   assert.deepEqual(changed, [docNum]);
 });
 
+test('sync overlaps the lastSync boundary without duplicating history', async () => {
+  const c = clock();
+  const row = {
+    docNum: 1042,
+    updatedAt: new Date(c.now() - 1000).toISOString(),
+    materialAllocated: true,
+    fixturesReady: false,
+    measuringToolsReady: true,
+    programReady: false,
+    drawingApproved: true,
+  };
+  const erp = {
+    async listOrders({ since } = {}) {
+      return !since || row.updatedAt > since ? [{ ...row }] : [];
+    },
+  };
+  const store = memoryStore();
+
+  await syncOnce(erp, store, c.iso);
+  row.programReady = true;
+  row.updatedAt = store.state.lastSync;
+  c.advance(1000);
+
+  assert.deepEqual(await syncOnce(erp, store, c.iso), [row.docNum]);
+  const history = store.state.orders[row.docNum].history;
+  assert.equal(history.length, 1);
+  assert.deepEqual(await syncOnce(erp, store, c.iso), []);
+  assert.equal(store.state.orders[row.docNum].history.length, 1);
+});
+
 test('the ERP hands out frozen copies, so the sync cannot write back', async () => {
   const erp = createErp({ orders: 1 });
   const [row] = await erp.listOrders();
