@@ -89,7 +89,7 @@ test('orders API includes the health result used by the screen', async () => {
   }
 });
 
-test('orders API filters by customer and summarizes only matching orders', async () => {
+test('orders API combines customer and search filters and summarizes matching orders', async () => {
   const server = createServer(createRequestHandler({
     root: '',
     store: {
@@ -109,11 +109,13 @@ test('orders API filters by customer and summarizes only matching orders', async
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 
   try {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/orders?customer=Customer%20A`);
+    const response = await fetch(
+      `http://127.0.0.1:${server.address().port}/api/orders?customer=Customer%20A&q=3`,
+    );
     const body = await response.json();
 
-    assert.deepEqual(body.orders.map(({ customer }) => customer), ['Customer A', 'Customer A']);
-    assert.deepEqual(body.summary, { blocked: 1, ready: 1, overdue: 1 });
+    assert.deepEqual(body.orders.map(({ docNum }) => docNum), [3]);
+    assert.deepEqual(body.summary, { blocked: 1, ready: 0, overdue: 1 });
     assert.deepEqual(body.customers, ['Customer A', 'Customer B']);
   } finally {
     await new Promise((resolve, reject) => {
@@ -210,6 +212,63 @@ test('CSV endpoint filters by customer and names the download safely', async () 
     );
     assert.match(body, /42,Customer A,/);
     assert.doesNotMatch(body, /Customer B/);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+});
+
+test('CSV endpoint searches by query together with the customer filter', async () => {
+  const server = createServer(createRequestHandler({
+    root: '',
+    store: {
+      state: {
+        orders: {
+          42: {
+            docNum: 42,
+            customer: 'Customer A',
+            part: 'Widget A',
+            quantity: 3,
+            dueDate: '2026-12-10',
+            ready: true,
+            missing: [],
+          },
+          43: {
+            docNum: 43,
+            customer: 'Customer B',
+            part: 'widget B',
+            quantity: 2,
+            dueDate: '2026-12-11',
+            ready: false,
+            missing: ['Fixtures'],
+          },
+          44: {
+            docNum: 44,
+            customer: 'Customer A',
+            part: 'Other',
+            quantity: 1,
+            dueDate: '2026-12-12',
+            ready: false,
+            missing: ['Fixtures'],
+          },
+        },
+      },
+    },
+    minutes: 5,
+    erpName: 'a',
+    now: () => new Date('2026-12-08T12:00:00Z'),
+  }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${server.address().port}/api/orders.csv?q=%20WIDGET%20&customer=Customer%20A`,
+    );
+    const body = Buffer.from(await response.arrayBuffer()).toString('utf8');
+
+    assert.match(body, /42,Customer A,Widget A,/);
+    assert.doesNotMatch(body, /Customer B|Other/);
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());

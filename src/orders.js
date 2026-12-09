@@ -21,6 +21,16 @@ export function filterOrders(orders, customer) {
   return customer ? orders.filter((order) => order.customer === customer) : orders;
 }
 
+/** Return orders whose document number or part contains the trimmed query, ignoring case. */
+export function searchOrders(orders, query) {
+  const searchTerm = String(query ?? '').trim().toLowerCase();
+  if (!searchTerm) return orders;
+  return orders.filter((order) => (
+    String(order.docNum ?? '').toLowerCase().includes(searchTerm)
+    || String(order.part ?? '').toLowerCase().includes(searchTerm)
+  ));
+}
+
 /** Count blocked, ready, and overdue orders without mutating the input. */
 export function summarize(orders) {
   return orders.reduce((summary, order) => {

@@ -31,7 +31,8 @@
   <h1>Orders, from intake to the shop floor</h1>
   <div class="sub">Read-only copy of the ERP. Last sync: <span id="sync">-</span> <span id="age"></span></div>
   <div id="summary" class="sub" aria-live="polite">- blocked · - ready · - overdue · ERP -</div>
-  <p><label for="customer-filter">Customer </label><select id="customer-filter"><option value="">All customers</option></select></p>
+  <p><label for="customer-filter">Customer </label><select id="customer-filter"><option value="">All customers</option></select>
+    <label for="order-search">Search orders </label><input id="order-search" type="search" placeholder="Order number or part"></p>
   <p><a id="csv-download" href="/api/orders.csv" download>Download CSV</a></p>
 </header>
 <div id="late" role="alert"></div>
@@ -64,6 +65,7 @@
       await fetch(`/api/orders${location.search}`).then((r) => r.json());
     const $customer = document.getElementById('customer-filter');
     const selectedCustomer = new URLSearchParams(location.search).get('customer') || '';
+    document.getElementById('order-search').value = new URLSearchParams(location.search).get('q') || '';
     $customer.replaceChildren(new Option('All customers', ''));
     for (const customer of customers) $customer.add(new Option(customer, customer));
     $customer.value = selectedCustomer;
@@ -86,6 +88,15 @@
     history.pushState(null, '', url);
     load();
   });
+  /** Persist order search input in the URL and refresh the results. */
+  function updateSearch(event) {
+    const url = new URL(location.href);
+    if (event.target.value.trim()) url.searchParams.set('q', event.target.value);
+    else url.searchParams.delete('q');
+    history.pushState(null, '', url);
+    load();
+  }
+  document.getElementById('order-search').addEventListener('input', updateSearch);
   addEventListener('popstate', load);
   load(); setInterval(load, 15000);
 </script>

@@ -19,6 +19,15 @@ test('the customer filter is populated from the API and persisted in the URL', a
   assert.match(html, /customer-filter/);
 });
 
+test('the order search input persists q in the URL', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+  assert.match(html, /<input id="order-search" type="search"/);
+  assert.match(html, /URLSearchParams\(location\.search\)\.get\('q'\)/);
+  assert.match(html, /searchParams\.set\('q'/);
+  assert.match(html, /order-search/);
+});
+
 test('the CSV link follows the selected customer, including the initial URL filter', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 
