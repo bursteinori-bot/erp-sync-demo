@@ -16,6 +16,11 @@ export function prepareOrders(orders, now) {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
 
+/** Return orders for one exact customer, or all orders when no customer is selected. */
+export function filterOrders(orders, customer) {
+  return customer ? orders.filter((order) => order.customer === customer) : orders;
+}
+
 /** Count blocked, ready, and overdue orders without mutating the input. */
 export function summarize(orders) {
   return orders.reduce((summary, order) => {

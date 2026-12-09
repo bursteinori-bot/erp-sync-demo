@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add customer filtering to the screen and orders API (#31)
 - Add a health endpoint for sync monitoring (#27)
 - Add a real-server smoke test for all ERP adapters (#29)
 

@@ -1,20 +1,23 @@
 import { promises as fs } from 'node:fs';
-import { prepareOrders, summarize } from './orders.js';
+import { filterOrders, prepareOrders, summarize } from './orders.js';
 import { toCsv } from './csv.js';
 import { getSyncHealth } from './health.js';
 
 /** Create the HTTP handler for orders and the dashboard. */
 export function createRequestHandler({ root, store, minutes, erpName, now = () => new Date() }) {
   return async (req, res) => {
-    if (req.url === '/api/health') {
+    const requestUrl = new URL(req.url, 'http://localhost');
+    if (requestUrl.pathname === '/api/health') {
       const health = getSyncHealth(store.state.lastSync, minutes, now());
       res.writeHead(health.ok ? 200 : 503, { 'content-type': 'application/json' });
       return res.end(JSON.stringify(health));
     }
-    if (req.url === '/api/orders' || req.url === '/api/orders.csv') {
+    if (requestUrl.pathname === '/api/orders' || requestUrl.pathname === '/api/orders.csv') {
       const currentTime = now();
-      const orders = prepareOrders(Object.values(store.state.orders), currentTime);
-      if (req.url === '/api/orders.csv') {
+      const allOrders = prepareOrders(Object.values(store.state.orders), currentTime);
+      const customers = [...new Set(allOrders.map(({ customer }) => customer))].sort();
+      const orders = filterOrders(allOrders, requestUrl.searchParams.get('customer'));
+      if (requestUrl.pathname === '/api/orders.csv') {
         res.writeHead(200, {
           'content-type': 'text/csv; charset=utf-8',
           'content-disposition': 'attachment; filename="orders.csv"',
@@ -29,10 +32,11 @@ export function createRequestHandler({ root, store, minutes, erpName, now = () =
         health: getSyncHealth(store.state.lastSync, minutes, currentTime),
         orders,
         summary: summarize(orders),
+        customers,
         erp: erpName,
       }));
     }
-    if (req.url === '/' || req.url === '/index.html') {
+    if (requestUrl.pathname === '/' || requestUrl.pathname === '/index.html') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       return res.end(await fs.readFile(`${root}public/index.html`));
     }

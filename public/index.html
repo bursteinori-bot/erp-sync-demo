@@ -31,6 +31,7 @@
   <h1>Orders, from intake to the shop floor</h1>
   <div class="sub">Read-only copy of the ERP. Last sync: <span id="sync">-</span> <span id="age"></span></div>
   <div id="summary" class="sub" aria-live="polite">- blocked · - ready · - overdue · ERP -</div>
+  <p><label for="customer-filter">Customer </label><select id="customer-filter"><option value="">All customers</option></select></p>
   <p><a href="/api/orders.csv" download>Download CSV</a></p>
 </header>
 <div id="late" role="alert"></div>
@@ -58,7 +59,13 @@
       <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${o.overdue ? '<span class="chip">Overdue</span>' : ''}${chips}</div>${history(o)}</div>`;
   }
   async function load() {
-    const { lastSync, intervalMinutes, now, health, orders, summary, erp } = await fetch('/api/orders').then((r) => r.json());
+    const { lastSync, intervalMinutes, now, health, orders, summary, erp, customers } =
+      await fetch(`/api/orders${location.search}`).then((r) => r.json());
+    const $customer = document.getElementById('customer-filter');
+    const selectedCustomer = new URLSearchParams(location.search).get('customer') || '';
+    $customer.replaceChildren(new Option('All customers', ''));
+    for (const customer of customers) $customer.add(new Option(customer, customer));
+    $customer.value = selectedCustomer;
     document.getElementById('sync').textContent = lastSync ? new Date(lastSync).toLocaleTimeString() : '-';
     document.getElementById('summary').textContent =
       `${summary.blocked} blocked · ${summary.ready} ready · ${summary.overdue} overdue · ERP ${erp}`;
@@ -71,6 +78,14 @@
     document.getElementById('blocked').innerHTML = orders.filter((o) => !o.ready).map(card).join('') || '<p class="sub">Nothing blocked.</p>';
     document.getElementById('ready').innerHTML = orders.filter((o) => o.ready).map(card).join('') || '<p class="sub">Nothing ready yet.</p>';
   }
+  document.getElementById('customer-filter').addEventListener('change', (event) => {
+    const url = new URL(location.href);
+    if (event.target.value) url.searchParams.set('customer', event.target.value);
+    else url.searchParams.delete('customer');
+    history.pushState(null, '', url);
+    load();
+  });
+  addEventListener('popstate', load);
   load(); setInterval(load, 15000);
 </script>
 </body>
