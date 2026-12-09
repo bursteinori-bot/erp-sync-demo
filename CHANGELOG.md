@@ -2,9 +2,20 @@
 
 ## Unreleased
 
-- Add customer filtering to the screen and orders API (#31)
-- Add a health endpoint for sync monitoring (#27)
-- Add a real-server smoke test for all ERP adapters (#29)
+## 0.3.0 - 2026-12-09
+
+### Added
+- Add a health endpoint for sync monitoring (#28)
+- Add customer filtering to the screen and orders API (#32)
+- Filter customer CSV exports (#34)
+- Search orders by number or part (#36)
+
+### Fixed
+- Neutralize formula-like CSV fields (#40)
+- Include the sync boundary overlap when recording timestamps (#42)
+
+### Changed
+- Add ETags so unchanged order responses are not resent (#38)
 
 ## 0.2.0 - 2026-12-08
 

@@ -28,6 +28,14 @@ ERP=c npm start      # the same screen, fed by the third fake ERP
 
 `DEMO_TICK_SECONDS` controls how often the fake ERP "changes" (default 20 seconds).
 
+## Configuration
+
+- `PORT` sets the server port (default `8080`).
+- `SYNC_MINUTES` sets the sync interval in minutes (default `5`).
+- `DEMO_TICK_SECONDS` sets how often the fake ERP changes (default `20`).
+- `ERP` selects the fake ERP (`a`, `b`, or `c`; default `a`).
+- `DATA_DIR` sets the directory for the synced JSON store (default `data/`).
+
 ## Test
 
 ```bash
