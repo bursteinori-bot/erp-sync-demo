@@ -31,7 +31,7 @@ export function createRequestHandler({
   minutes,
   erpName,
   now = () => new Date(),
-  syncMetrics = { runs: 0, changedOrders: 0 },
+  syncMetrics = { runs: 0, changedOrders: 0, failures: 0 },
 }) {
   return async (req, res) => {
     const requestUrl = new URL(req.url, 'http://localhost');
@@ -61,6 +61,9 @@ export function createRequestHandler({
         '# HELP erp_sync_changed_orders_total Orders changed by successful sync runs since the server started.',
         '# TYPE erp_sync_changed_orders_total counter',
         `erp_sync_changed_orders_total ${syncMetrics.changedOrders}`,
+        '# HELP erp_sync_failures_total Failed sync runs since the server started.',
+        '# TYPE erp_sync_failures_total counter',
+        `erp_sync_failures_total ${syncMetrics.failures ?? 0}`,
       ];
       res.writeHead(200, {
         'content-type': 'text/plain; version=0.0.4; charset=utf-8',

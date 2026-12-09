@@ -3,6 +3,11 @@ import { readiness, GATE } from './readiness.js';
 const HISTORY_LIMIT = 10;
 const SYNC_OVERLAP_MS = 5_000;
 
+/** Log a failed sync to stderr. */
+function logSyncError(error) {
+  console.error('[sync] Sync failed:', error);
+}
+
 /** Which readiness checks changed between two versions of an order. */
 export function gateChanges(prev, next) {
   return GATE
@@ -37,12 +42,22 @@ export async function syncOnce(erp, store, now = () => new Date().toISOString())
 }
 
 /** Run syncOnce every `minutes` minutes. Returns a function that stops it. */
-export function startSync(erp, store, { minutes = 5, onSync = () => {} } = {}) {
+export function startSync(erp, store, {
+  minutes = 5,
+  onSync = () => {},
+  onError = logSyncError,
+} = {}) {
   let running = false;
   const run = async () => {
     if (running) return; // never overlap two passes
     running = true;
-    try { onSync(await syncOnce(erp, store)); } finally { running = false; }
+    try {
+      onSync(await syncOnce(erp, store));
+    } catch (error) {
+      onError(error);
+    } finally {
+      running = false;
+    }
   };
   run();
   const timer = setInterval(run, minutes * 60_000);
