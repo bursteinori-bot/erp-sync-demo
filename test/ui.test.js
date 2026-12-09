@@ -6,7 +6,7 @@ import vm from 'node:vm';
 test('the screen links to the CSV export', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 
-  assert.match(html, /<a href="\/api\/orders\.csv"[^>]*>Download CSV<\/a>/);
+  assert.match(html, /<a id="csv-download" href="\/api\/orders\.csv"[^>]*>Download CSV<\/a>/);
 });
 
 test('the customer filter is populated from the API and persisted in the URL', async () => {
@@ -17,6 +17,14 @@ test('the customer filter is populated from the API and persisted in the URL', a
   assert.match(html, /\/api\/orders\$\{location\.search\}/);
   assert.match(html, /history\.pushState/);
   assert.match(html, /customer-filter/);
+});
+
+test('the CSV link follows the selected customer, including the initial URL filter', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+  assert.match(html, /id="csv-download"/);
+  assert.match(html, /\/api\/orders\.csv\$\{location\.search\}/);
+  assert.match(html, /csv-download[\s\S]*?searchParams\.set\('customer'/);
 });
 
 test('the sync warning uses the shared health result', async () => {

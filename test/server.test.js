@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createRequestHandler } from '../src/http.js';
+import { createRequestHandler, customerCsvFilename } from '../src/http.js';
 
 /** Request the health endpoint through the real HTTP handler. */
 async function requestHealth(lastSync, currentTime) {
@@ -163,4 +163,60 @@ test('CSV endpoint returns the prepared orders as a downloadable CSV', async () 
       server.close((error) => error ? reject(error) : resolve());
     });
   }
+});
+
+test('CSV endpoint filters by customer and names the download safely', async () => {
+  const server = createServer(createRequestHandler({
+    root: '',
+    store: {
+      state: {
+        orders: {
+          42: {
+            docNum: 42,
+            customer: 'Customer A',
+            part: 'Part A',
+            quantity: 3,
+            dueDate: '2026-12-10',
+            ready: true,
+            missing: [],
+          },
+          43: {
+            docNum: 43,
+            customer: 'Customer B',
+            part: 'Part B',
+            quantity: 2,
+            dueDate: '2026-12-11',
+            ready: false,
+            missing: ['Fixtures'],
+          },
+        },
+      },
+    },
+    minutes: 5,
+    erpName: 'a',
+    now: () => new Date('2026-12-08T12:00:00Z'),
+  }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${server.address().port}/api/orders.csv?customer=Customer%20A`,
+    );
+    const body = Buffer.from(await response.arrayBuffer()).toString('utf8');
+
+    assert.equal(
+      response.headers.get('content-disposition'),
+      'attachment; filename="orders-customer-a.csv"',
+    );
+    assert.match(body, /42,Customer A,/);
+    assert.doesNotMatch(body, /Customer B/);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+});
+
+test('CSV filename helper strips unsafe customer characters', () => {
+  assert.equal(customerCsvFilename('Customer A / B!?'), 'orders-customer-a-b.csv');
 });

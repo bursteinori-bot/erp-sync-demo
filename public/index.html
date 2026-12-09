@@ -32,7 +32,7 @@
   <div class="sub">Read-only copy of the ERP. Last sync: <span id="sync">-</span> <span id="age"></span></div>
   <div id="summary" class="sub" aria-live="polite">- blocked · - ready · - overdue · ERP -</div>
   <p><label for="customer-filter">Customer </label><select id="customer-filter"><option value="">All customers</option></select></p>
-  <p><a href="/api/orders.csv" download>Download CSV</a></p>
+  <p><a id="csv-download" href="/api/orders.csv" download>Download CSV</a></p>
 </header>
 <div id="late" role="alert"></div>
 <div class="cols">
@@ -59,6 +59,7 @@
       <div class="sub">${esc(o.customer)} · ${o.quantity} pcs</div><div class="chips">${o.overdue ? '<span class="chip">Overdue</span>' : ''}${chips}</div>${history(o)}</div>`;
   }
   async function load() {
+    document.getElementById('csv-download').href = `/api/orders.csv${location.search}`;
     const { lastSync, intervalMinutes, now, health, orders, summary, erp, customers } =
       await fetch(`/api/orders${location.search}`).then((r) => r.json());
     const $customer = document.getElementById('customer-filter');
