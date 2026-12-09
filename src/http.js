@@ -3,6 +3,13 @@ import { filterOrders, prepareOrders, summarize } from './orders.js';
 import { toCsv } from './csv.js';
 import { getSyncHealth } from './health.js';
 
+/** Build a safe CSV download filename for one customer. */
+export function customerCsvFilename(customer) {
+  if (!customer) return 'orders.csv';
+  const slug = String(customer).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return slug ? `orders-${slug}.csv` : 'orders-customer.csv';
+}
+
 /** Create the HTTP handler for orders and the dashboard. */
 export function createRequestHandler({ root, store, minutes, erpName, now = () => new Date() }) {
   return async (req, res) => {
@@ -16,11 +23,12 @@ export function createRequestHandler({ root, store, minutes, erpName, now = () =
       const currentTime = now();
       const allOrders = prepareOrders(Object.values(store.state.orders), currentTime);
       const customers = [...new Set(allOrders.map(({ customer }) => customer))].sort();
-      const orders = filterOrders(allOrders, requestUrl.searchParams.get('customer'));
+      const customer = requestUrl.searchParams.get('customer');
+      const orders = filterOrders(allOrders, customer);
       if (requestUrl.pathname === '/api/orders.csv') {
         res.writeHead(200, {
           'content-type': 'text/csv; charset=utf-8',
-          'content-disposition': 'attachment; filename="orders.csv"',
+          'content-disposition': `attachment; filename="${customerCsvFilename(customer)}"`,
         });
         return res.end(toCsv(orders));
       }
