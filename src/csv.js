@@ -1,7 +1,10 @@
 /** Escape a value for one CSV field. */
 function csvField(value) {
   const text = String(value ?? '');
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  const safeText = typeof value === 'string' && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /[",\r\n]/.test(safeText)
+    ? `"${safeText.replaceAll('"', '""')}"`
+    : safeText;
 }
 
 /** Serialize orders as Excel-friendly UTF-8 CSV. */
